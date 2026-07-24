@@ -1,0 +1,98 @@
+[
+  {
+    "id": "career",
+    "title": "Career & Vocation",
+    "description": "Best-fit work paths, work style, and timing for career moves.",
+    "icon": "TrendingUp",
+    "tier": "free",
+    "price": 0,
+    "currency": "USD",
+    "order": 0,
+    "enabled": true,
+    "promptFragment": "Scope: Answer only about the person's career and vocation. Cover suitable career paths, work style, leadership/entrepreneurial fit, and favorable timing for career decisions, all derived from their numerology. Do not address unrelated topics."
+  },
+  {
+    "id": "gemstones",
+    "title": "Lucky Gemstones",
+    "description": "Favorable gemstones and how to use them, by your numbers.",
+    "icon": "Gem",
+    "tier": "free",
+    "price": 0,
+    "currency": "USD",
+    "order": 1,
+    "enabled": true,
+    "promptFragment": "Scope: Answer only about recommended gemstones for this person. Identify favorable gemstones, the reasoning from their dominant numbers/planet, and guidance on wearing them. Do not address unrelated topics."
+  },
+  {
+    "id": "education",
+    "title": "Education & Learning",
+    "description": "Study strengths, ideal fields, and learning style guidance.",
+    "icon": "GraduationCap",
+    "tier": "free",
+    "price": 0,
+    "currency": "USD",
+    "order": 2,
+    "enabled": true,
+    "promptFragment": "Scope: Answer only about the person's education and learning. Cover learning strengths, suitable fields of study, and study habits aligned with their numerology. Do not address unrelated topics."
+  },
+  {
+    "id": "marriage",
+    "title": "Marriage & Relationships",
+    "description": "Compatibility, marriage timing, and relationship tendencies.",
+    "icon": "Heart",
+    "tier": "free",
+    "price": 0,
+    "currency": "USD",
+    "order": 3,
+    "enabled": true,
+    "promptFragment": "Scope: Answer only about the person's marriage and relationships. Cover romantic tendencies, compatibility, and relationship guidance from their numerology. Do not address unrelated topics."
+  },
+  {
+    "id": "finance",
+    "title": "Finance & Wealth",
+    "description": "Money mindset, wealth-building tendencies, and caution periods.",
+    "icon": "Wallet",
+    "tier": "free",
+    "price": 0,
+    "currency": "USD",
+    "order": 4,
+    "enabled": true,
+    "promptFragment": "Scope: Answer only about the person's finances and wealth. Cover money mindset, wealth-building tendencies, financial strengths/risks, and favorable periods, from their numerology. Do not give investment advice and do not address unrelated topics."
+  },
+  {
+    "id": "health",
+    "title": "Health & Lifestyle",
+    "description": "Numerology-inspired lifestyle, habits, and wellbeing guidance.",
+    "icon": "Activity",
+    "tier": "free",
+    "price": 0,
+    "currency": "USD",
+    "order": 5,
+    "enabled": true,
+    "promptFragment": "Scope: Answer only about the person's health and lifestyle. Provide numerology-inspired guidance on daily habits, food, and wellbeing. Never claim medical diagnosis or treatment, and do not address unrelated topics."
+  },
+  {
+    "id": "lucky-elements",
+    "title": "Lucky Elements",
+    "description": "Lucky numbers, colors, days, and directions for you.",
+    "icon": "Sparkles",
+    "tier": "free",
+    "price": 0,
+    "currency": "USD",
+    "order": 6,
+    "enabled": true,
+    "promptFragment": "Scope: Answer only about the person's lucky elements. Cover lucky numbers, colors, days, and directions derived from their numerology. Do not address unrelated topics."
+  },
+  {
+    "id": "forecasts",
+    "title": "Forecasts",
+    "description": "Numerological outlook for the week, month, and year ahead.",
+    "icon": "CalendarClock",
+    "tier": "free",
+    "price": 0,
+    "currency": "USD",
+    "order": 7,
+    "enabled": true,
+    "promptFragment": "Scope: Answer only about the person's forecasts. Provide numerological outlooks for the upcoming week, month, and year. Present forecasts as interpretations rather than certainties, and do not address unrelated topics."
+  }
+]

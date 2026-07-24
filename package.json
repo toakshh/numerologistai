@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "vitest run",
     "mobile:build": "next build && cap sync",
     "mobile:android": "next build && cap sync android && cap open android",
     "mobile:ios": "next build && cap sync ios && cap open ios",
@@ -19,6 +20,7 @@
     "@capacitor/core": "^6.1.2",
     "@capacitor/ios": "^6.1.2",
     "@capacitor/keyboard": "^6.0.2",
+    "@capacitor/preferences": "^6.0.2",
     "@capacitor/splash-screen": "^6.0.2",
     "@capacitor/status-bar": "^6.0.1",
     "@capgo/capacitor-updater": "^6.45.10",
@@ -35,6 +37,9 @@
     "@types/node": "20.14.10",
     "@types/react": "18.3.3",
     "@types/react-dom": "18.3.0",
-    "typescript": "5.5.3"
+    "fast-check": "^3.23.1",
+    "jsdom": "^25.0.1",
+    "typescript": "5.5.3",
+    "vitest": "^2.1.0"
   }
 }

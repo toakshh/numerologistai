@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, type Variants } from "framer-motion";
 import {
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import Reveal from "@/components/Reveal";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
+import { fetchCatalog, type BlockConfig } from "@/lib/defaultBlocks";
 
 const coreNumbers = [
   { n: "1", title: "Life Path", desc: "The core lesson your birth date sets in motion." },
@@ -49,6 +51,29 @@ const item: Variants = {
 };
 
 export default function Home() {
+  const [blocks, setBlocks] = useState<BlockConfig[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [usedFallback, setUsedFallback] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchCatalog().then((result) => {
+      if (!active) return;
+      setBlocks(result.blocks);
+      setUsedFallback(result.usedFallback);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const sortedBlocks = [...blocks].sort(
+    (a, b) =>
+      a.order - b.order ||
+      a.title.toLowerCase().localeCompare(b.title.toLowerCase())
+  );
+
   return (
     <main className="app">
       <header className="topbar">
@@ -59,6 +84,31 @@ export default function Home() {
       </header>
 
       <div className="scroll-area">
+        {/* BLOCK CATALOG */}
+        <section className="page section">
+          <span className="eyebrow">Choose a Reading</span>
+          {loading && <p className="lead">Loading blocks…</p>}
+          {!loading && usedFallback && (
+            <p className="lead">Showing default content.</p>
+          )}
+          {!loading && sortedBlocks.length === 0 && (
+            <p className="lead">No readings are available right now.</p>
+          )}
+          {!loading && sortedBlocks.length > 0 && (
+            <div className="grid cols-2">
+              {sortedBlocks.map((b) => (
+                <Link key={b.id} href={`/block/${b.id}`} className="card">
+                  <span className={`badge${b.tier === "free" ? "" : " paid"}`}>
+                    {b.tier === "free" ? "Free" : "Paid"}
+                  </span>
+                  <h3>{b.title}</h3>
+                  <p>{b.description}</p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* HERO */}
         <motion.section
           className="hero"
