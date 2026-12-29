@@ -5,8 +5,8 @@
 
 import { attempt } from "./model.js";
 import { listModels } from "./adapters.js";
-import { PROVIDERS, connection, noteCheck, split, usable } from "./providers.js";
-import { config } from "../config.js";
+import { PROVIDERS, connection, noteCheck, noteCloud, split, usable } from "./providers.js";
+import { config, isTest } from "../config.js";
 import { explain } from "./explain.js";
 import { getSettings, saveSettings } from "../settings.js";
 
@@ -35,14 +35,30 @@ export function newest(id, live) {
 /** What to use for each job. `live` is the provider's own list, when it could be read. */
 export const suggest = (id, live = null) => Object.fromEntries(Object.entries(STARTERS[id] ?? {}).map(([role, m]) => [role, m && (live?.length ? newest(m, live) : m)]).filter(([, m]) => m));
 
+/** If AI Studio turns a Gemini key away, its answer names the Google Cloud project the key belongs to. */
+async function askStudio(key) {
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": key }, signal: AbortSignal.timeout(10_000) });
+  return r.status === 403 ? r.json() : null;
+}
+let studio = isTest ? async () => null : askStudio;
+export const setStudio = (f) => { studio = f; }; // tests only
+export function cloudProject(answer) {
+  const d = answer?.error?.details?.find((x) => x.reason === "API_KEY_SERVICE_BLOCKED");
+  return /^projects\/(\d{4,20})$/.exec(d?.metadata?.consumer ?? "")?.[1] ?? null;
+}
+
 /**
  * Asks for one word, since some providers list their models to anyone, whether or
  * not the key is good. Costs a tiny fraction of a cent. Remembers the answer.
  */
 export async function checkKey(id) {
-  const c = await connection(id);
+  let c = await connection(id);
   if (!c.key && !c.keyless) return { ok: false, says: "Add a key first." };
   if (config.aiStub) return noteCheck(id, { ok: true, says: "" });
+  if (id === "gemini" && !c.cloud) {
+    const project = cloudProject(await studio(c.key).catch(() => null));
+    if (project) { await noteCloud(id, project); c = await connection(id); }
+  }
   let live = null, trouble = null;
   try { live = await listModels(c); } catch (e) { trouble = e; }
   const model = suggest(id, live).notesModel ?? live?.[0];

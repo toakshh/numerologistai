@@ -1,7 +1,7 @@
 /** Turns a provider's error into something an admin can act on, without repeating any key. */
 export function explain(e, { id = "", model = "" } = {}) {
   const said = `${e?.name ?? ""} ${e?.message ?? ""}`, status = e?.status;
-  if (/SERVICE_BLOCKED|method \S+ are blocked/i.test(said)) return "Google says this key isn't allowed to use the Gemini API. Make a new key at aistudio.google.com/apikey and paste it here.";
+  if (/SERVICE_BLOCKED|method \S+ are blocked/i.test(said)) return "Google says this key isn't allowed to use the Gemini API. Allow the Gemini API for it in Google Cloud, or make a new key at aistudio.google.com/apikey.";
   if (/leaked/i.test(said)) return "The provider has switched this key off because it was found in public. Make a new one.";
   if (status === 401 || /api key not valid|invalid (api|auth|x-api)[- ]?key|incorrect api key/i.test(said)) return "The key was refused. Check that all of it was copied, then save it again.";
   if (status === 402 || /insufficient|credit balance|no credit/i.test(said)) return "The key is right, but the account has no credit left.";

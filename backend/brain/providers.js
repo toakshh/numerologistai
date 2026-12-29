@@ -54,7 +54,20 @@ export async function connection(id) {
   const p = PROVIDERS[id];
   if (!p) throw new Error(`Unknown provider ${id}`);
   const row = (await saved()).get(id);
-  return { id, ...p, key: row?.sealed ? open(row.sealed, `provider:${id}`) : envKey(p, row), url: row?.url || p.url, version: row?.at ?? 0 };
+  const c = { id, ...p, key: row?.sealed ? open(row.sealed, `provider:${id}`) : envKey(p, row), url: row?.url || p.url, version: row?.at ?? 0 };
+  return row?.cloud && row.cloud.last4 === c.key.slice(-4) ? { ...c, ...cloudGemini(row.cloud.project) } : c;
+}
+/**
+ * Google serves Gemini in two places: AI Studio, and Google Cloud (Vertex AI).
+ * A key works in one of them only. Google Cloud's address holds the project's
+ * number, wants the key in its own header, and puts "google/" before each model.
+ */
+const cloudGemini = (project) => ({ cloud: true, url: `https://aiplatform.googleapis.com/v1/projects/${project}/locations/global/endpoints/openapi`, prefix: "google/", keyHeader: "x-goog-api-key" });
+/** Notes that the saved Gemini key is a Google Cloud one, found out by checkKey. */
+export async function noteCloud(id, project) {
+  const { key } = await connection(id);
+  await collection("providers").updateOne({ id }, { $set: { cloud: { project, last4: key.slice(-4) } } }, { upsert: true });
+  cache = null;
 }
 export async function usable(id) {
   const c = await connection(id);
@@ -71,7 +84,7 @@ export async function describe() {
 }
 export async function saveProvider(id, { key, url }) {
   if (!(id in PROVIDERS)) throw new Error("Unknown provider");
-  const set = { at: Date.now() }, unset = { check: 1 };
+  const set = { at: Date.now() }, unset = { check: 1, cloud: 1 };
   // A saved key belongs to the address it was typed for. A new address needs it typed again.
   if (url !== undefined && !key && url !== ((await saved()).get(id)?.url || PROVIDERS[id].url)) Object.assign(unset, { sealed: 1, last4: 1 });
   if (key) Object.assign(set, { sealed: seal(key, `provider:${id}`), last4: key.slice(-4) });
@@ -87,7 +100,7 @@ export async function noteCheck(id, { ok, says }) {
   return { ok, says };
 }
 export async function forgetKey(id) {
-  await collection("providers").updateOne({ id }, { $unset: { sealed: 1, last4: 1, check: 1 }, $set: { at: Date.now() } });
+  await collection("providers").updateOne({ id }, { $unset: { sealed: 1, last4: 1, check: 1, cloud: 1 }, $set: { at: Date.now() } });
   cache = null;
 }
 export const resetProviders = () => { cache = null; };

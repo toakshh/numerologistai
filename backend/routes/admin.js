@@ -294,7 +294,7 @@ api.get("/ai/providers/:id/models", async (req, res) => {
   if (!c.key && !c.keyless) throw new Stop(422, "key", "Add a key first.");
   if (c.speaks === "chat" && !c.url) throw new Stop(422, "url", "Add an address first.");
   // When the list can't be read, the suggestions still can be chosen, along with the reason.
-  try { const models = await listModels(c); res.json({ models, suggested: suggest(c.id, models), problem: "" }); } catch (e) { res.json({ models: [], suggested: suggest(c.id), problem: explain(e, { id: c.id }) }); }
+  try { const models = await listModels(c); res.json({ models, suggested: suggest(c.id, models), problem: c.cloud ? "This is a Google Cloud key. Google doesn't list its models, so type a name to use one that isn't here." : "" }); } catch (e) { res.json({ models: [], suggested: suggest(c.id), problem: explain(e, { id: c.id }) }); }
 });
 api.post("/ai/try", limit(60_000, 10), async (req, res) => {
   const { model } = parse(z.object({ model: modelRef }), req.body);

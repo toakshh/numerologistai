@@ -17,7 +17,7 @@ export function clientFor(c) {
   if (!clients.has(k)) {
     if (clients.size > 20) clients.clear();
     const common = { apiKey: c.key || "none", timeout: 90_000, maxRetries: 2 };
-    clients.set(k, c.speaks === "anthropic" ? new Anthropic({ ...common, ...(c.url ? { baseURL: c.url } : {}) }) : new OpenAI({ ...common, ...(c.url ? { baseURL: c.url } : {}) }));
+    clients.set(k, c.speaks === "anthropic" ? new Anthropic({ ...common, ...(c.url ? { baseURL: c.url } : {}) }) : new OpenAI({ ...common, ...(c.url ? { baseURL: c.url } : {}), ...(c.keyHeader ? { defaultHeaders: { [c.keyHeader]: c.key, Authorization: null } } : {}) }));
   }
   return clients.get(k);
 }
@@ -118,11 +118,12 @@ const anthropic = {
 // --- OpenAI-style chat: Gemini, DeepSeek, GLM, NVIDIA, OpenRouter, Ollama and the rest ---
 
 const plain = new Set(); // models that turned out not to accept tools
+const named = (r) => `${r.connection.prefix ?? ""}${r.model}`;
 const chat = {
   begin: (r) => ({ messages: [{ role: "system", content: [r.instructions, ...system(r.input)].join("\n\n") }, ...turns(r.input)] }),
   async *turn(s, r) {
     const ref = `${r.connection.id}/${r.model}`;
-    const ask = (tools) => use(r.connection).chat.completions.create({ model: r.model, messages: s.messages, stream: true, stream_options: { include_usage: true }, max_tokens: r.maxTokens + 2000, ...(tools ? { tools: toolSpecs.map(({ name, description, parameters }) => ({ type: "function", function: { name, description, parameters } })), tool_choice: "auto" } : {}) });
+    const ask = (tools) => use(r.connection).chat.completions.create({ model: named(r), messages: s.messages, stream: true, stream_options: { include_usage: true }, max_tokens: r.maxTokens + 2000, ...(tools ? { tools: toolSpecs.map(({ name, description, parameters }) => ({ type: "function", function: { name, description, parameters } })), tool_choice: "auto" } : {}) });
     const wants = r.tools && !r.last && !plain.has(ref);
     let stream;
     try { stream = await ask(wants); } catch (err) {
@@ -158,7 +159,7 @@ const chat = {
   look(r) { return chat.json({ ...r, text: [{ type: "text", text: r.text }, ...r.images.map((b) => ({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${b}` } }))] }); },
   async json(r) {
     const messages = [{ role: "system", content: `${r.instructions}\n\nReply with one JSON object and nothing else. It must match this schema:\n${JSON.stringify(r.schema)}` }, { role: "user", content: r.text }];
-    const ask = (o) => use(r.connection).chat.completions.create({ model: r.model, messages, max_tokens: 4000, ...o }, { timeout: 60_000 });
+    const ask = (o) => use(r.connection).chat.completions.create({ model: named(r), messages, max_tokens: 4000, ...o }, { timeout: 60_000 });
     const x = await ask({ response_format: { type: "json_object" } }).catch((e) => { if ([400, 422].includes(e?.status)) return ask({}); throw e; });
     const text = (x.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "");
     return { text: /\{[\s\S]*\}/.exec(text)?.[0] ?? "", usage: { input: x.usage?.prompt_tokens ?? 0, cached: 0, output: x.usage?.completion_tokens ?? 0 } };
@@ -193,6 +194,7 @@ export const ADAPTERS = { responses, anthropic, chat };
 const NOT_CHAT = /embed|whisper|tts|image|audio|realtime|moderation|transcri|dall-e|sora|live|rerank|guard|safety|reward|ocr|parse|clip|retriev|translate|lyria|veo|imagen|aqa|codex|cyber|healthcare|rosalind/i;
 /** Models this account can use, newest first where the service says so. */
 export async function listModels(c) {
+  if (c.cloud) return []; // Google Cloud doesn't list models to a key
   const found = [];
   for await (const m of use(c).models.list({}, { timeout: 15_000, maxRetries: 0 })) {
     found.push({ id: String(m.id).replace(/^models\//, ""), at: m.created ?? Date.parse(m.created_at ?? "") / 1000 ?? 0 });

@@ -6,7 +6,7 @@ import { setClient } from "../brain/adapters.js";
 import { PROVIDERS, connection, describe, modelRef, resetProviders, saveProvider } from "../brain/providers.js";
 import { explain } from "../brain/explain.js";
 import { streamReply } from "../brain/model.js";
-import { ROLES, STARTERS, checkKey, fillGaps, newest, suggest, useProvider } from "../brain/starters.js";
+import { ROLES, STARTERS, checkKey, cloudProject, setStudio, fillGaps, newest, suggest, useProvider } from "../brain/starters.js";
 import { getSettings, resetSettingsCache, saveSettings } from "../settings.js";
 
 const BLOCKED = Object.assign(new Error("403 Requests to this API generativelanguage.googleapis.com method google.ai.generativelanguage.v1main.ModelService.ListModels are blocked."), { status: 403 });
@@ -60,6 +60,15 @@ test("a key refused in the middle of a chat is flagged for the console", async (
   await saveProvider("gemini", { key: "AQ.blocked-key-0000" }); service([], BLOCKED);
   await assert.rejects(async () => { for await (const _ of streamReply({ model: "gemini/gemini-4-carbon", backup: "gemini/gemini-3.8-flash", instructions: "x", input: [{ role: "user", content: "hi" }], userKey: "u" })); });
   await new Promise((r) => setTimeout(r, 20)); assert.match((await describe()).find((p) => p.id === "gemini").check.says, /Gemini API/);
+});
+test("a Google Cloud key is recognised and sent to Google Cloud", async () => {
+  const answer = { error: { code: 403, details: [{ reason: "API_KEY_SERVICE_BLOCKED", metadata: { consumer: "projects/123456789", service: "generativelanguage.googleapis.com" } }] } };
+  assert.equal(cloudProject(answer), "123456789"); assert.equal(cloudProject({ error: { details: [{ reason: "API_KEY_SERVICE_BLOCKED", metadata: { consumer: "projects/1/../../evil" } }] } }), null); assert.equal(cloudProject(null), null);
+  await saveProvider("gemini", { key: "AQ.cloud-key-7777" }); setStudio(async () => answer); let asked;
+  setClient({ chat: { completions: { create: async (r) => { asked = r.model; return (async function* () { yield { choices: [{ delta: { content: "ok" } }] }; })(); } } } });
+  assert.equal((await checkKey("gemini")).ok, true); assert.equal(asked, "google/gemini-3.5-flash-lite");
+  const c = await connection("gemini"); assert.match(c.url, /^https:\/\/aiplatform\.googleapis\.com\/v1\/projects\/123456789\//); assert.equal(c.keyHeader, "x-goog-api-key");
+  setStudio(async () => null); await saveProvider("gemini", { key: "AIza-studio-key-1" }); assert.match((await connection("gemini")).url, /generativelanguage/); // a new key starts afresh
 });
 test("a key never follows a changed address", async () => {
   await saveProvider("custom", { key: "sk-custom-secret-1", url: "https://good.example/v1" }); assert.equal((await connection("custom")).key, "sk-custom-secret-1");

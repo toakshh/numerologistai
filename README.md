@@ -109,6 +109,8 @@ Admin console, AI tab. Choose a provider and pick a model from its list, or type
 
 Paste a key and press Save: it is tried straight away with a one-word question, and the panel says what is wrong if it doesn't work. Good models are already suggested for OpenAI, Claude, Gemini, DeepSeek, GLM and NVIDIA (`backend/brain/starters.js`), and a newer version of the same model is suggested when the provider lists one. "Use it for everything" switches in one press. If the jobs had no working key at all, they switch by themselves. Nothing that already works is changed unless you ask.
 
+Google serves Gemini in two places, and a key works in only one of them: AI Studio, or Google Cloud (Vertex AI). Both kinds work here. The panel finds out which one it has when the key is saved.
+
 Keys saved here are encrypted with `DATA_KEY` before they reach the database, are never sent back to the browser, and never follow a changed address. Whoever holds both the database and `DATA_KEY` can read them, so keep those two apart, and set a spending limit with each provider.
 
 Built in: OpenAI, Anthropic, Gemini, DeepSeek, GLM, NVIDIA, OpenRouter and Ollama. "Custom" takes any address that speaks the OpenAI chat format, which covers most open-source servers.
