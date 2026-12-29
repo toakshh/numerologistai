@@ -7,7 +7,8 @@ import { LANGUAGES } from "../languages.js";
 import { ADAPTERS, clientFor, setClient } from "./adapters.js";
 import { moderationVerdict } from "./guard.js";
 import { MEMORY } from "./persona.js";
-import { connection, split, usable } from "./providers.js";
+import { connection, noteCheck, split, usable } from "./providers.js";
+import { explain } from "./explain.js";
 import { stubMemory, stubStream } from "./stub.js";
 import { runTool } from "./tools.js";
 
@@ -27,6 +28,8 @@ export async function* streamReply(req) {
       for await (const part of attempt(req, ref)) { spoke ||= Boolean(part.delta); yield part; }
       return;
     } catch (err) {
+      // A refused key shows up in the console at once, instead of only in the log.
+      if ([401, 402, 403].includes(err?.status)) { const { provider: id, model } = split(ref); noteCheck(id, { ok: false, says: explain(err, { id, model }) }).catch(() => {}); }
       if (spoke || i === refs.length - 1) throw err;
       console.warn(`${ref} unavailable (${err.status ?? err.name}: ${String(err.message).slice(0, 120)}), trying ${refs[i + 1]}`);
     }

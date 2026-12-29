@@ -1,6 +1,7 @@
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import { visitor } from "./address.js";
 import { config, isProd } from "./config.js";
 import { Stop } from "./conversation.js";
 import adminRoutes from "./routes/admin.js";
@@ -13,7 +14,9 @@ const PALM_PATH = /^\/api\/people\/[\da-f-]{36}\/palm$/;
 
 export function createApp() {
   const app = express();
-  app.set("trust proxy", config.trustProxy);
+  app.set("trust proxy", config.trustProxy ?? 1); // one step is enough to know it was https
+  // Works out the visitor on any host. Setting TRUST_PROXY goes back to counting proxies by hand.
+  if (config.trustProxy === null) app.use((req, _res, next) => { Object.defineProperty(req, "ip", { value: visitor(req.socket.remoteAddress, req.headers["x-forwarded-for"]), configurable: true }); next(); });
   app.disable("x-powered-by");
   app.use(helmet({
     contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], fontSrc: ["'self'"], imgSrc: ["'self'", "data:"], connectSrc: ["'self'"], formAction: ["'self'"], frameAncestors: ["'none'"], baseUri: ["'none'"] } },

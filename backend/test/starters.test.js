@@ -4,12 +4,14 @@ import { config } from "../config.js";
 import { collection } from "../db.js";
 import { setClient } from "../brain/adapters.js";
 import { PROVIDERS, connection, describe, modelRef, resetProviders, saveProvider } from "../brain/providers.js";
-import { ROLES, STARTERS, checkKey, explain, fillGaps, newest, suggest, useProvider } from "../brain/starters.js";
+import { explain } from "../brain/explain.js";
+import { streamReply } from "../brain/model.js";
+import { ROLES, STARTERS, checkKey, fillGaps, newest, suggest, useProvider } from "../brain/starters.js";
 import { getSettings, resetSettingsCache, saveSettings } from "../settings.js";
 
 const BLOCKED = Object.assign(new Error("403 Requests to this API generativelanguage.googleapis.com method google.ai.generativelanguage.v1main.ModelService.ListModels are blocked."), { status: 403 });
 /** A stand-in provider: what it lists, and what happens when it is asked something. */
-const service = (list, reply = null) => setClient({ models: { list: () => (async function* () { if (list instanceof Error) throw list; for (const id of list) yield { id }; })() }, chat: { completions: { create: async () => { if (reply) throw reply; return (async function* () { yield { choices: [{ delta: { content: "ok" } }] }; })(); } } } });
+const service = (list, reply = null) => setClient({ models: { list: () => (async function* () { if (list instanceof Error) throw list; for (const id of list) yield { id }; })() }, responses: { create: async () => (async function* () { yield { type: "response.completed", response: { output: [], usage: {} } }; })() }, chat: { completions: { create: async () => { if (reply) throw reply; return (async function* () { yield { choices: [{ delta: { content: "ok" } }] }; })(); } } } });
 test.beforeEach(async () => { config.aiStub = false; delete process.env.OPENAI_API_KEY; for (const c of ["providers", "settings"]) await collection(c).deleteMany({}); resetProviders(); resetSettingsCache(); });
 test.after(() => { config.aiStub = true; setClient(null); });
 
@@ -48,6 +50,16 @@ test("what already works is left alone, and changes only when asked", async () =
   await saveSettings({ chatModel: "openai/gpt-5.5" }); await useProvider("gemini", "backup"); const b = await getSettings();
   assert.equal(b.backupModel, "gemini/gemini-3.8-flash"); assert.equal(b.chatModel, "openai/gpt-5.5");
   delete process.env.OPENAI_API_KEY;
+});
+test("a stand-in whose key fails is replaced too", async () => {
+  process.env.OPENAI_API_KEY = "sk-present-0000"; await saveProvider("gemini", { key: "AQ.blocked-key-0000" }); service([], BLOCKED);
+  await saveSettings({ chatModel: "gemini/gemini-4-carbon", backupModel: "gemini/gemini-3.8-flash" }); await useProvider("openai", "all");
+  const s = await getSettings(); assert.ok(ROLES.every((r) => s[r].startsWith("openai/")), JSON.stringify(s)); delete process.env.OPENAI_API_KEY;
+});
+test("a key refused in the middle of a chat is flagged for the console", async () => {
+  await saveProvider("gemini", { key: "AQ.blocked-key-0000" }); service([], BLOCKED);
+  await assert.rejects(async () => { for await (const _ of streamReply({ model: "gemini/gemini-4-carbon", backup: "gemini/gemini-3.8-flash", instructions: "x", input: [{ role: "user", content: "hi" }], userKey: "u" })); });
+  await new Promise((r) => setTimeout(r, 20)); assert.match((await describe()).find((p) => p.id === "gemini").check.says, /Gemini API/);
 });
 test("a key never follows a changed address", async () => {
   await saveProvider("custom", { key: "sk-custom-secret-1", url: "https://good.example/v1" }); assert.equal((await connection("custom")).key, "sk-custom-secret-1");

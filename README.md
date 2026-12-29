@@ -51,7 +51,7 @@ Any Node host works (Render, Railway, Fly, a VM). Root folder `backend`, build `
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | For email codes. See below. |
 | `FIREBASE_SERVICE_ACCOUNT` | For notifications on phones. See below. |
 | `SELF_URL` | This server's own public address. Pictures in notifications are loaded from it, and it keeps free hosts awake so scheduled ones go out on time. |
-| `TRUST_PROXY` | How many proxies sit in front: `1` on Render, Railway and Fly, `2` with Cloudflare in front of them. If it is wrong, blocking works on the wrong address. |
+| `TRUST_PROXY` | Leave it out. The server works out visitors' real addresses on Render, Railway, Fly and behind Cloudflare. To check, sign in and look at the address beside your name under Activity in the console. |
 
 **On Render:** open the service, Environment, Add variable, Import from .env, and choose `backend/.env`. Then add `firebase-key.json` under Secret Files. `NODE_ENV` and `SELF_URL` are worked out for you. In MongoDB Atlas, Network Access must allow the server's addresses.
 

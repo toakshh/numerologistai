@@ -7,6 +7,7 @@ import { attempt } from "./model.js";
 import { listModels } from "./adapters.js";
 import { PROVIDERS, connection, noteCheck, split, usable } from "./providers.js";
 import { config } from "../config.js";
+import { explain } from "./explain.js";
 import { getSettings, saveSettings } from "../settings.js";
 
 export const ROLES = ["chatModel", "readingModel", "notesModel", "backupModel", "palmModel", "palmCheckModel"];
@@ -33,20 +34,6 @@ export function newest(id, live) {
 }
 /** What to use for each job. `live` is the provider's own list, when it could be read. */
 export const suggest = (id, live = null) => Object.fromEntries(Object.entries(STARTERS[id] ?? {}).map(([role, m]) => [role, m && (live?.length ? newest(m, live) : m)]).filter(([, m]) => m));
-
-/** Turns a provider's error into something an admin can act on, without repeating any key. */
-export function explain(e, { id = "", model = "" } = {}) {
-  const said = `${e?.name ?? ""} ${e?.message ?? ""}`, status = e?.status;
-  if (/SERVICE_BLOCKED|method \S+ are blocked/i.test(said)) return "Google says this key isn't allowed to use the Gemini API. Make a new key at aistudio.google.com/apikey and paste it here.";
-  if (/leaked/i.test(said)) return "The provider has switched this key off because it was found in public. Make a new one.";
-  if (status === 401 || /api key not valid|invalid (api|auth|x-api)[- ]?key|incorrect api key/i.test(said)) return "The key was refused. Check that all of it was copied, then save it again.";
-  if (status === 402 || /insufficient|credit balance|no credit/i.test(said)) return "The key is right, but the account has no credit left.";
-  if (status === 429) return "The provider says there's no quota or credit left, or too many requests.";
-  if (status === 403) return `The provider refused this key. It may not be allowed to use ${id === "gemini" ? "the Gemini API" : "these models"}, or billing isn't set up.`;
-  if (status === 404) return model ? `This account can't use ${model}, or it doesn't exist.` : "That model or address wasn't found.";
-  if (status) return `The provider answered with an error (${status}).`;
-  return /timeout|abort/i.test(said) ? "It took too long to answer." : "Couldn't reach it. Check the address.";
-}
 
 /**
  * Asks for one word, since some providers list their models to anyone, whether or
@@ -83,7 +70,7 @@ export async function fillGaps(id) {
 export async function useProvider(id, as) {
   const picks = suggest(id, await liveList(id));
   if (as === "backup") return put(id, picks, ["backupModel"]);
-  const { provider } = split((await getSettings()).backupModel), spare = provider !== id && (await usable(provider));
-  return put(id, picks, ROLES.filter((r) => r !== "backupModel" || !spare)); // a stand-in from someone else is safer, so it stays
+  const { provider } = split((await getSettings()).backupModel), spare = provider !== id && (await checkKey(provider)).ok;
+  return put(id, picks, ROLES.filter((r) => r !== "backupModel" || !spare)); // a stand-in from someone else is safer, so it stays if its key works
 }
 export const hasStarters = (id) => id in STARTERS && id in PROVIDERS;

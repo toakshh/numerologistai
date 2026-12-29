@@ -60,7 +60,7 @@ export const config = {
   mongoUri: env.MONGODB_URI || "",
   mongoDb: env.MONGODB_DB || "numerologist_v2",
   origins: [...NATIVE_ORIGINS, ...devOrigins, ...webOrigins],
-  trustProxy: Number(env.TRUST_PROXY ?? 1),
+  trustProxy: env.TRUST_PROXY ? Number(env.TRUST_PROXY) : null, // null: worked out, see address.js
   // The web client ID comes first: Android and the web both use it. Add an iOS client ID after a comma.
   googleClientIds: (env.GOOGLE_CLIENT_IDS || "").split(",").map((x) => x.trim()).filter(Boolean),
   // Either one address, SMTP_URL, or the three values an email service shows you.

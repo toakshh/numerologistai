@@ -62,7 +62,8 @@ test("AI settings: keys go in and never come out, models are validated", async (
   const ai = (await admin("get", "/ai").expect(200)); assert.ok(!ai.text.includes("zai-secret")); assert.equal(ai.body.providers.find((p) => p.id === "glm").key.last4, "9876");
   assert.ok(!JSON.stringify(await collection("audit").find()).includes("zai-secret"));
   await admin("put", "/ai/providers/openai").send({ url: "https://evil.example/v1" }).expect(422); await admin("put", "/ai/providers/custom").send({ url: "http://169.254.169.254/" }).expect(422);
-  await admin("patch", "/settings").send({ chatModel: "anthropic/claude-opus-5-6" }).expect(200); await admin("patch", "/settings").send({ chatModel: "gpt-5.5" }).expect(422);
+  const keyless = await admin("patch", "/settings").send({ chatModel: "anthropic/claude-opus-5-6" }).expect(422); assert.match(keyless.body.error, /Add a key first/);
+  await admin("put", "/ai/providers/anthropic").send({ key: "sk-ant-pretend-key" }).expect(200); await admin("patch", "/settings").send({ chatModel: "anthropic/claude-opus-5-6" }).expect(200); await admin("patch", "/settings").send({ chatModel: "gpt-5.5" }).expect(422);
   await admin("post", "/ai/providers/glm/forget").expect(200); assert.equal((await admin("get", "/ai")).body.providers.find((p) => p.id === "glm").key?.from ?? null, process.env.ZAI_API_KEY ? "environment" : null);
   await admin("get", "/ai/providers/custom/models").expect(422);
 });

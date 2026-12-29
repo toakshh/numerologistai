@@ -17,7 +17,8 @@ import { allTopics, saveTopic } from "../topics.js";
 import { buildChart } from "../engine/index.js";
 import { listModels } from "../brain/adapters.js";
 import { tryModel } from "../brain/model.js";
-import { checkKey, explain, fillGaps, hasStarters, suggest, useProvider } from "../brain/starters.js";
+import { explain } from "../brain/explain.js";
+import { checkKey, fillGaps, hasStarters, suggest, useProvider } from "../brain/starters.js";
 import { PROVIDERS, aiUrl, connection, describe, forgetKey, modelRef, saveProvider, split, usable } from "../brain/providers.js";
 import { devicesFor, linksOf, sharedDevices } from "../devices.js";
 import { endAllSessions, closeUser, reopenUser, unsealAll, unsealPerson } from "../users.js";
@@ -127,8 +128,13 @@ api.get("/overview", async (_req, res) => {
     const r = byDay.get(day) ?? {};
     return { day, chats: r.chats ?? 0, readings: r.readings ?? 0, guests: r.guests ?? 0, members: r.members ?? 0, errors: r.errors ?? 0, tokens: r.tokens ?? 0, liked: r.liked ?? 0, disliked: r.disliked ?? 0, numbersCorrected: r.numbersCorrected ?? 0, reused: r.reused ?? 0, tokensSaved: r.tokensSaved ?? 0, attacks: r.attacks ?? 0, blocks: r.blocks ?? 0, safety: r.safety ?? {}, cost: cost(r.models) };
   });
-  res.json({ totals: { members, guests, active, suspended, openReports, closed }, days, settings: await getSettings() });
+  res.json({ totals: { members, guests, active, suspended, openReports, closed }, days, settings: await getSettings(), silent: await silenced() });
 });
+/** Says so when neither the chat model nor its stand-in can answer, because of their keys. */
+async function silenced() {
+  const s = await getSettings(), all = await describe(), of = (ref) => all.find((p) => p.id === split(ref).provider), two = [of(s.chatModel), of(s.backupModel)];
+  return two.every((p) => p && (p.check?.ok === false || !(p.key || p.keyless))) ? `${two[0].name}: ${two[0].check?.says || "There is no key for it."}` : "";
+}
 
 const publicRow = (u) => ({ id: u.id, email: u.email ?? u.closedEmail ?? null, guest: u.guest, suspended: u.suspended, createdAt: u.createdAt, lastSeenAt: u.lastSeenAt, deletedAt: u.deletedAt ?? null, mergedInto: u.mergedInto ?? null });
 api.get("/users", async (req, res) => {
@@ -176,8 +182,18 @@ async function saveTopicChecked(body) {
 }
 
 api.get("/settings", async (_req, res) => res.json({ settings: await getSettings() }));
+/** A model whose key fails, or was never tried, would leave Anka silent. So the key is tried before the change. */
+async function mustWork(refs) {
+  for (const id of new Set(refs.filter((r) => modelRef.safeParse(r).success).map((r) => split(r).provider))) {
+    const p = (await describe()).find((x) => x.id === id);
+    if (p.check?.ok) continue;
+    const check = await checkKey(id);
+    if (!check.ok) throw new Stop(422, "key", `Not saved. ${p.name}: ${check.says}`);
+  }
+}
 api.patch("/settings", async (req, res) => {
   let next;
+  await mustWork(Object.entries(req.body ?? {}).filter(([k]) => k.endsWith("Model")).map(([, v]) => v));
   try { next = await saveSettings(req.body ?? {}); } catch (e) { throw e instanceof z.ZodError ? new Stop(422, "invalid", `${e.issues[0].path.join(".")}: ${e.issues[0].message}`) : e; }
   await audit(req.admin, "settings.save", req.body, req);
   res.json({ settings: next });
@@ -260,7 +276,9 @@ api.post("/ai/providers/:id/check", limit(60_000, 20), async (req, res) => res.j
 api.post("/ai/providers/:id/use", async (req, res) => {
   const id = known(req.params.id), { as } = parse(z.object({ as: z.enum(["all", "backup"]) }), req.body);
   if (!hasStarters(id)) throw new Stop(422, "invalid", "There are no suggestions for this one. Choose a model above.");
-  if (!(await usable(id))) throw new Stop(422, "key", "Add a key first.");
+  // Never hand Anka over to a key that doesn't work.
+  const check = await checkKey(id);
+  if (!check.ok) throw new Stop(422, "key", `Nothing was changed. ${check.says}`);
   const roles = await useProvider(id, as);
   await audit(req.admin, "ai.models.set", { ...roles }, req);
   const eyes = (await getSettings()).palmCheckModel;

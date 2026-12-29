@@ -128,13 +128,14 @@ const stats = (pairs) => el("dl", { cls: "stats" }, pairs.map(([k, v]) => el("di
 const table = (heads, rows, empty) => (rows.length ? el("div", { cls: "table" }, el("table", {}, el("thead", {}, el("tr", {}, heads.map((h) => el("th", { scope: "col" }, h)))), el("tbody", {}, rows.map((r) => el("tr", {}, r.map((c) => el("td", {}, c))))))) : el("p", { cls: "muted" }, empty));
 
 async function overview() {
-  const { totals, days, settings } = await api("/overview");
+  const { totals, days, settings, silent } = await api("/overview");
   const t = days.at(-1), sum = (k) => days.reduce((a, d) => a + d[k], 0), usd = days.reduce((a, d) => a + d.cost.usd, 0);
   const badge = document.querySelector('nav [data-page="Reports"]');
   badge.replaceChildren("Reports", ...(totals.openReports ? [el("span", { cls: "count" }, totals.openReports)] : []));
   const safetyTotal = (k) => days.reduce((a, d) => a + (d.safety[k] ?? 0), 0);
   return [
     settings.chatEnabled ? null : el("p", { cls: "error" }, "Anka is paused. Turn her back on in Settings."),
+    silent ? el("section", { cls: "banner" }, el("div", {}, el("h2", { cls: "error" }, "Anka can't answer anyone right now"), el("p", {}, silent)), el("button", { cls: "btn", type: "button", onclick: () => go("AI") }, "Fix it under AI")) : null,
     el("h2", {}, "Today"),
     stats([["Messages answered", fmt.format(t.chats)], ["Readings", fmt.format(t.readings)], ["New guests", fmt.format(t.guests)], ["New members", fmt.format(t.members)], ["Failed replies", fmt.format(t.errors)], ["AI cost, estimated", `$${t.cost.usd.toFixed(2)}${t.cost.partial ? "+" : ""}`]]),
     chart("Messages answered, last 30 days", days, "chats"),
