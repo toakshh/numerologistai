@@ -1,67 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
-// Space Grotesk shipped as bundled woff2 (works offline / in WebView).
-import "@fontsource/space-grotesk/400.css";
-import "@fontsource/space-grotesk/500.css";
-import "@fontsource/space-grotesk/600.css";
-import "@fontsource/space-grotesk/700.css";
+import type { ReactNode } from "react";
+import "@fontsource-variable/anek-latin/standard.css";
+// One type family, drawn for every script. Browsers only fetch the scripts in use.
+import "@fontsource-variable/anek-devanagari/wght.css";
+import "@fontsource-variable/anek-bangla/wght.css";
+import "@fontsource-variable/anek-gujarati/wght.css";
+import "@fontsource-variable/anek-kannada/wght.css";
+import "@fontsource-variable/anek-tamil/wght.css";
+import "@fontsource-variable/anek-telugu/wght.css";
+import { catchGoogle } from "@/lib/google-window";
 import "./globals.css";
-import NativeInit from "@/components/NativeInit";
-import StatusBanner from "@/components/StatusBanner";
-import BottomNav from "@/components/BottomNav";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
-  variable: "--font-body",
-});
+import "./screens.css";
 
 export const metadata: Metadata = {
-  title: "Numerologist AI · Your life, in numbers",
-  description:
-    "A private AI numerology consultation. Discover your core numbers, lucky elements and a personalised forecast.",
+  title: "Numerologist AI",
+  description: "Your numbers, worked out exactly, and someone to talk them through with.",
+  icons: { icon: "/icon.svg" },
 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#F1F5F2" }, { media: "(prefers-color-scheme: dark)", color: "#0C1411" }] };
 
-export const viewport: Viewport = {
-  themeColor: "#07080d",
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 1,
-  viewportFit: "cover",
-};
+/** Sets the appearance before the first paint, so nothing flashes. */
+const theme = `(function(){try{var t=localStorage.getItem("nai.theme")}catch(e){}document.documentElement.dataset.theme=t==="light"||t==="dark"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"})()`;
 
-// Applies the saved theme before first paint to avoid a flash of the default.
-const themeInit = `(function(){try{var t=localStorage.getItem('theme');if(t==='aurora'||t==='emerald'||t==='neon'){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html
-      lang="en"
-      data-theme="aurora"
-      className={jakarta.variable}
-      suppressHydrationWarning
-    >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
-      </head>
-      <body>
-        {/* Signature ambient light — rendered once, never repaints on nav. */}
-        <div className="backdrop" aria-hidden>
-          <div className="aura a1" />
-          <div className="aura a2" />
-          <div className="aura a3" />
-          <div className="grain" />
-        </div>
-
-        <NativeInit />
-        <StatusBanner />
-        {children}
-        <BottomNav />
-      </body>
-    </html>
-  );
+export default function Layout({ children }: { children: ReactNode }) {
+  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: theme }} /><script dangerouslySetInnerHTML={{ __html: catchGoogle }} /></head><body>{children}</body></html>;
 }

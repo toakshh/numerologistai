@@ -5,3 +5,11 @@ out
 .env.local
 *.log
 .DS_Store
+*.tsbuildinfo
+next-env.d.ts
+android/keystore.properties
+*.jks
+*.keystore
+android/app/google-services.json
+firebase-key*.json
+*service-account*.json

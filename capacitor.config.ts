@@ -3,36 +3,18 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.numerologistai.app",
   appName: "Numerologist AI",
-  // Next.js static export output folder.
   webDir: "out",
-  backgroundColor: "#06060f",
+  backgroundColor: "#0C1411",
+  loggingBehavior: "debug", // nothing is logged in release builds
+  // APP_DEBUG=1 is only for test builds on your own phone. Never publish one.
+  android: { allowMixedContent: false, webContentsDebuggingEnabled: process.env.APP_DEBUG === "1" },
   plugins: {
-    SplashScreen: {
-      launchShowDuration: 1500,
-      backgroundColor: "#06060f",
-      showSpinner: false,
-      androidScaleType: "CENTER_CROP",
-    },
-    StatusBar: {
-      style: "DARK",
-      backgroundColor: "#06060f",
-    },
-    Keyboard: {
-      // Resize the webview so the chat composer stays above the keyboard.
-      resize: "native",
-    },
-    // OTA live updates. Download new web bundles in the background and apply
-    // them on the next resume. Roll back automatically if a bundle fails to
-    // call notifyAppReady() (see components/NativeInit.tsx).
-    CapacitorUpdater: {
-      autoUpdate: true,
-      resetWhenUpdate: true,
-    },
-  },
-  // App talks to the hosted HTTPS backend; no cleartext traffic needed.
-  android: {
-    allowMixedContent: false,
+    SplashScreen: { launchAutoHide: false, launchFadeOutDuration: 250 },
+    SystemBars: { insetsHandling: "css", initialViewportFitValueHint: "cover" },
+    SocialLogin: { providers: { google: true, facebook: false, apple: false, twitter: false } },
+    // Over-the-air updates through Capgo. They apply on the next launch and roll
+    // back on their own if a build fails to start.
+    CapacitorUpdater: { autoUpdate: true, resetWhenUpdate: true, shakeMenu: false },
   },
 };
-
 export default config;

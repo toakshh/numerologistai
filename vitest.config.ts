@@ -1,10 +1,7 @@
+import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  test: {
-    environment: "jsdom",
-    // Frontend (TypeScript) tests only. The backend has its own node:test suite.
-    include: ["test/**/*.test.ts", "lib/**/*.test.ts", "components/**/*.test.ts"],
-    exclude: ["backend/**", "node_modules/**", "android/**", ".next/**"],
-  },
+  resolve: { alias: { "@engine": path.resolve("backend/engine/index.js"), "@": path.resolve(".") } },
+  test: { environment: "node", include: ["test/**/*.test.ts"] },
 });
