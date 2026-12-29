@@ -9,6 +9,7 @@ export * from "./core.js";
 export { relation, LO_SHU, PLANES, chaldean } from "./indian.js";
 export { LORE, PERIOD, NUMBER_INFO, KARMIC, compoundMeaning } from "./lore.js";
 export { LIMITS } from "./limits.js";
+export { PHOTO_KINDS, disguised, kindOf } from "./filetype.js";
 export { HAND_SIDE, findHand, scaleHand } from "./hand.js";
 export { PALM_FIELDS, PALM_TEXT, TRAITS, comparePalm, matchedTimes } from "./palm.js";
 export { AREAS, FORECAST_VERSION, THEME, VISIT, forecast, yearsAhead } from "./forecast.js";

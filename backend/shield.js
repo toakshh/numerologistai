@@ -40,7 +40,7 @@ export async function unblock(ip) {
 // --- attack attempts: counted per address, kind and minute, so a flood writes little ---
 
 /** Points towards an automatic block. Mobile networks share addresses, so one mistake never blocks. */
-const WEIGHT = { flood: 1, login: 2, recover: 3, token: 1, scan: 8, probe: 4, body: 1, big: 3, csrf: 8, admin: 4, injection: 2, code: 4, blocked: 0 };
+const WEIGHT = { flood: 1, login: 2, recover: 3, token: 1, scan: 8, probe: 4, body: 1, big: 3, csrf: 8, admin: 4, injection: 2, code: 4, file: 8, blocked: 0 };
 const TRIP = 40, FORGET = 10 * MINUTE;
 const scores = new Map();
 const pending = new Map();

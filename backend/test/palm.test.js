@@ -6,7 +6,7 @@ import { judge } from "../brain/eyes.js";
 import { contextBlock } from "../brain/context.js";
 import { collection } from "../db.js";
 import { PALM_FIELDS, PALM_TEXT, TRAITS, buildChart, comparePalm, forecast, matchedTimes } from "../engine/index.js";
-import { cleanJpeg } from "../jpeg.js";
+import { openJpeg } from "../jpeg.js";
 import { saveSettings } from "../settings.js";
 import { liftCreases, protectPalm } from "../photo.js";
 import { _reset } from "../shield.js";
@@ -27,10 +27,10 @@ async function guest(over = {}) {
 }
 
 test("a photo keeps its picture and loses everything hidden in it", () => {
-  const secret = "GPS 18.5204 73.8567", ok = cleanJpeg(jpeg({ extra: [part(0xe1, `Exif\0\0${secret}`), part(0xfe, "<script>alert(1)</script>")], tail: "PK\u0003\u0004<?php evil" }));
+  const secret = "GPS 18.5204 73.8567", ok = openJpeg(jpeg({ extra: [part(0xe1, `Exif\0\0${secret}`), part(0xfe, "a note from the camera")] }));
   const out = Buffer.from(ok.base64, "base64").toString("latin1"); assert.equal(ok.width, 1000);
-  for (const s of [secret, "<script>", "<?php"]) assert.ok(!out.includes(s)); assert.ok(out.includes(big));
-  for (const bad of [null, "", "hello", "<svg onload=x>".repeat(300), Buffer.from(`\x89PNG${big}`, "latin1").toString("base64"), jpeg({ w: 50 }), jpeg({ w: 60_000 }), jpeg().slice(0, 2400), Buffer.from(`GIF89a${big}`).toString("base64"), "A".repeat(3_000_000)]) assert.equal(cleanJpeg(bad), null);
+  for (const s of [secret, "a note from the camera"]) assert.ok(!out.includes(s)); assert.ok(out.includes(big));
+  for (const bad of [null, "", "hello", "<svg onload=x>".repeat(300), Buffer.from(`\x89PNG${big}`, "latin1").toString("base64"), jpeg({ w: 50 }), jpeg({ w: 60_000 }), jpeg().slice(0, 2400), Buffer.from(`GIF89a${big}`).toString("base64"), "A".repeat(3_000_000)]) assert.ok(openJpeg(bad).problem);
 });
 test("a palm is read, and only the processed photos are kept, encrypted", async () => {
   const g = await guest(), r = await g.send({ details: { left: { takenAt: "2026-12-29T15:54:00", model: "ONEPLUS A6010", lat: 18.52, lon: 73.85 }, right: { model: "<script>alert(1)</script>", lat: 9999 } } }).expect(200);

@@ -2,7 +2,7 @@
 // checked for light and sharpness, and with the fingertips blurred, so no
 // fingerprint leaves the phone. The server checks and does all of it again.
 
-import { HAND_SIDE, findHand, scaleHand } from "@engine";
+import { HAND_SIDE, PHOTO_KINDS, disguised, findHand, kindOf, scaleHand } from "@engine";
 import { readDetails, type Details } from "./exif";
 import { m, t } from "./i18n";
 
@@ -41,7 +41,9 @@ function hideFingertips(c: HTMLCanvasElement) {
 }
 
 export async function preparePhoto(file: File): Promise<Photo> {
-  if (!file.type.startsWith("image/") || file.size > 30_000_000) throw new PhotoError(m("Please choose a photo."));
+  // The type label comes from the name, so the bytes are asked instead.
+  const kind = kindOf(new Uint8Array(await file.slice(0, 512).arrayBuffer()));
+  if (file.size > 30_000_000 || !PHOTO_KINDS.includes(kind) || disguised(file.name)) throw new PhotoError(m("Please choose a photo."));
   const picture = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => { throw new PhotoError(m("That photo couldn't be opened. Try taking a new one.")); });
   try {
     const { width: w, height: h } = picture;

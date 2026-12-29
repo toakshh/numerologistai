@@ -1,5 +1,7 @@
 // The console's Notifications pages: the list, one notification, and writing one.
 
+import { disguised, kindOf } from "./filetype.js";
+
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const LANGS = { en: "English", hi: "Hindi", "hi-Latn": "Hinglish", bn: "Bengali", gu: "Gujarati", kn: "Kannada", mai: "Maithili", mr: "Marathi", ta: "Tamil", te: "Telugu", es: "Spanish", fr: "French" };
 const ACTIVITY = { any: "However active", new: "Joined this week", active: "Used the app this week", quiet: "Not seen for two weeks" };
@@ -75,6 +77,9 @@ export function noticePages({ el, api, act, toast, table, stats, show, go, fmt, 
   /** Shrinks the picture here first, so a phone photo doesn't have to be uploaded whole. */
   async function upload(file) {
     if (file.size > 30e6) throw new Error("That picture is too large.");
+    if (disguised(file.name)) throw new Error("That file's name looks like a disguised program. Rename it if you're sure it's a picture.");
+    const kind = kindOf(new Uint8Array(await file.slice(0, 512).arrayBuffer()));
+    if (!["jpeg", "png", "webp"].includes(kind)) throw new Error(kind === "unknown" ? "That isn't a picture." : `Whatever its name says, that file is really a ${kind}. Use a JPEG, PNG or WebP.`);
     const bmp = await createImageBitmap(file).catch(() => { throw new Error("That file can't be read as a picture."); });
     const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = el("canvas", { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) }), x = c.getContext("2d");
     x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);

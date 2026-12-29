@@ -5,10 +5,10 @@ import { lookAtPalms, photosAllowed } from "./brain/eyes.js";
 import { did } from "./activity.js";
 import { ready, Stop } from "./conversation.js";
 import { collection } from "./db.js";
-import { cleanJpeg } from "./jpeg.js";
+import { openJpeg } from "./jpeg.js";
 import { liftCreases, protectPalm } from "./photo.js";
 import { countTokens, metric, refund, remaining, safetyEvent, spend } from "./settings.js";
-import { slots } from "./shield.js";
+import { slots, strike } from "./shield.js";
 import { addText, getPerson, publicPerson, savePerson, userKey } from "./users.js";
 
 const looking = slots(8); // photos are the heaviest thing the server handles
@@ -27,8 +27,9 @@ export async function readPalms(user, { personId, left, right, writes, details, 
   if (!person) throw new Stop(404, "person", "That profile no longer exists.");
   if (!person.isSelf) throw new Stop(403, "self", "Palm reading is for adults, and only for your own hands.");
   const photos = [["left", left], ["right", right]].map(([side, text]) => {
-    const ok = cleanJpeg(text);
-    if (!ok) throw new Stop(422, "photo", "That photo couldn't be read. Try taking it again.", { side });
+    const ok = openJpeg(text);
+    if (ok.hostile) strike(user.ip, "file", { path: `palm photo: ${ok.problem}`, who: userKey(user.id) });
+    if (ok.problem) throw new Stop(422, "photo", "That photo couldn't be read. Try taking it again.", { side });
     return { side, base64: ok.base64 };
   });
   if (photos[0].base64 === photos[1].base64) throw new Stop(422, "photo", WHY["same-hand"].right, { side: "right" });

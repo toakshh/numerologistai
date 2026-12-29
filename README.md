@@ -134,6 +134,15 @@ Optional, on the Numbers screen, for the person's own hands only. Turn it off or
 
 A match means two traditions agree. It is not evidence that a prediction will come true, and the app says so. Keep it that way: claiming otherwise would mislead people, and app stores act on it.
 
+## Uploaded pictures
+
+Two places take a picture: palm photos in the app, and notification pictures in the console. Both go through one gate, `backend/jpeg.js`:
+
+- The kind of file is read from its bytes, never from its name or type label. Only real JPEGs pass, because the app and the console always send one they have just drawn.
+- Anything hidden after the picture, or code in its notes, is refused, shown under Security, and counts towards an automatic block.
+- What passes is drawn again from its pixels, which leaves everything else behind, and saved under a random name. The sender's file name never reaches the server.
+- In production the image library can open JPEGs and nothing else, as a second lock.
+
 ## Limits on what people can type
 
 `backend/engine/limits.js` holds the maximum for every box. The app and the server both read it. `backend/input.js` screens every request first: it turns away badly shaped bodies and pasted code, and reports them under Security.

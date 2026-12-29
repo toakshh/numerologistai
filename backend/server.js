@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { createApp } from "./app.js";
 import { assertReady, config, isProd } from "./config.js";
 import { closeDb, collection, connect } from "./db.js";
@@ -6,6 +7,10 @@ import { startSender } from "./sender.js";
 import { getSettings } from "./settings.js";
 import { harden, loadBlocks } from "./shield.js";
 import { eraseUser } from "./users.js";
+
+// A second lock: here the image library can open JPEGs and nothing else, whatever is sent to it.
+sharp.block({ operation: ["VipsForeignLoad"] });
+sharp.unblock({ operation: ["VipsForeignLoadJpegBuffer"] });
 
 assertReady();
 await connect().catch((err) => { console.error("Database unavailable:", err.message); process.exit(1); });

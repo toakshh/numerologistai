@@ -198,7 +198,7 @@ test("changing the words before anyone has been sent them changes what is sent",
 });
 
 test("pictures are shrunk, cleaned, and go with the push", async () => {
-  const big = await sharp({ create: { width: 2400, height: 1200, channels: 3, background: "#b01c5b" } }).withExif({ IFD0: { Copyright: "secret-owner" } }).jpeg().toBuffer();
+  const big = await sharp({ create: { width: 1800, height: 900, channels: 3, background: "#b01c5b" } }).withExif({ IFD0: { Copyright: "secret-owner" } }).jpeg().toBuffer();
   assert.ok(big.includes("secret-owner"));
   const { body: pic } = await admin("post", "/pictures").send({ image: big.toString("base64") }).expect(201);
   assert.equal(pic.width, 1000);

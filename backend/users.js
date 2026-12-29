@@ -10,7 +10,7 @@ const DAY = 864e5;
 export const normalizeEmail = (e) => String(e ?? "").trim().toLowerCase();
 export const userKey = (userId) => sha256(`user:${userId}`).slice(0, 24);
 /** Change this whenever the terms or privacy policy change. Everyone is asked to accept again before their next message. */
-export const TERMS_VERSION = "2026-12-4";
+export const TERMS_VERSION = "2026-12-5";
 export const termsOk = (u) => u.termsVersion === TERMS_VERSION;
 
 export const publicUser = (u) => ({ id: u.id, email: u.email ?? null, guest: Boolean(u.guest), createdAt: u.createdAt, lang: u.lang ?? "en", hasPassword: Boolean(u.passwordHash), termsOk: termsOk(u) });

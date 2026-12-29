@@ -99,7 +99,7 @@ async function activity() {
 
 // --- security ---
 
-const ATTACK = { flood: "Too many requests", login: "Wrong password", recover: "Wrong recovery code", token: "Invalid session", scan: "Scanning for weaknesses", probe: "Unknown address", body: "Malformed request", big: "Oversized request", csrf: "Forged admin request", admin: "Admin sign-in failed", code: "Code typed into the app", injection: "Tried to change Anka's rules", "by hand": "Blocked by hand" };
+const ATTACK = { flood: "Too many requests", login: "Wrong password", recover: "Wrong recovery code", token: "Invalid session", scan: "Scanning for weaknesses", probe: "Unknown address", body: "Malformed request", big: "Oversized request", csrf: "Forged admin request", admin: "Admin sign-in failed", code: "Code typed into the app", file: "Disguised or unsafe file", injection: "Tried to change Anka's rules", "by hand": "Blocked by hand" };
 async function security() {
   const s = await api("/security");
   const doBlock = (ip, hours) => act(async () => { await api("/security/block", "POST", { ip, hours }); document.activeElement?.blur(); go("Security"); }, `Blocked ${ip}`);

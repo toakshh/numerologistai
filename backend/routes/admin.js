@@ -415,7 +415,7 @@ api.post("/notices/:id/:action", async (req, res) => {
 });
 api.post("/pictures", limit(60_000, 20), express.json({ limit: "4mb" }), async (req, res) => {
   const { image } = parse(z.object({ image: z.string().min(100, "Choose a picture.").max(4_000_000, "That picture is too large.") }), req.body);
-  res.status(201).json(await savePicture(image));
+  try { res.status(201).json(await savePicture(image)); } catch (e) { if (e.extra?.hostile) strike(ipOf(req), "file", { path: `console picture: ${e.extra.reason}` }); throw e; }
 });
 
 // --- activity ---
@@ -443,5 +443,6 @@ api.get("/safety", async (_req, res) => res.json({ events: await collection("eve
 api.get("/audit", async (_req, res) => res.json({ entries: await collection("audit").find({}, { sort: { at: -1 }, limit: 150 }) }));
 
 router.use("/admin/api", api);
+router.get("/admin/filetype.js", (_req, res) => res.sendFile(path.join(ROOT, "engine/filetype.js"))); // the same check the server uses
 router.use("/admin", express.static(path.join(ROOT, "admin"), { index: "index.html", maxAge: isProd ? "1h" : 0 }));
 export default router;

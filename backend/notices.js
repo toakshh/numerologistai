@@ -15,6 +15,7 @@ import { collection } from "./db.js";
 import { addDays, parseDate, todayIn, weekday } from "./engine/core.js";
 import { dayReading } from "./engine/index.js";
 import { translator } from "./i18n.js";
+import { openJpeg } from "./jpeg.js";
 import { LANGUAGES, langOf } from "./languages.js";
 import { countTokens, getSettings } from "./settings.js";
 import { unsealPerson } from "./users.js";
@@ -187,12 +188,14 @@ export async function changeNotice(n, action, now = Date.now()) {
 
 // --- pictures ---
 
-/** Shrinks a picture and drops everything hidden in the file. Every phone downloads it, so small matters. */
+/** Checks a picture (see jpeg.js), draws it again smaller, and gives it a random name. Every phone downloads it, so small matters. */
 export async function savePicture(base64) {
+  const ok = openJpeg(base64, { maxBytes: 2_900_000, minSide: 40, maxSide: 2000 });
+  if (ok.problem) throw new Stop(422, "file", ok.hostile ? `That file was refused: ${ok.problem}.` : ok.problem === "too large" ? "That picture is too large." : "That picture is the wrong size, or can't be read.", { hostile: ok.hostile, reason: ok.problem });
   let out;
   try {
-    out = await sharp(Buffer.from(base64, "base64"), { limitInputPixels: 40e6 }).rotate().resize({ width: 1000, height: 1000, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 76, mozjpeg: true }).toBuffer({ resolveWithObject: true });
-  } catch { throw new Stop(422, "invalid", "That file can't be read as a picture. Use a JPEG, PNG or WebP."); }
+    out = await sharp(Buffer.from(ok.base64, "base64"), { limitInputPixels: 4_200_000, failOn: "error" }).rotate().resize({ width: 1000, height: 1000, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 76, mozjpeg: true }).toBuffer({ resolveWithObject: true });
+  } catch { throw new Stop(422, "file", "That file can't be read as a picture."); }
   const doc = { id: newId(), at: Date.now(), data: out.data.toString("base64"), width: out.info.width, height: out.info.height, bytes: out.data.length };
   await collection("pictures").insertOne(doc);
   return { id: doc.id, width: doc.width, height: doc.height, bytes: doc.bytes };

@@ -36,7 +36,7 @@ export function createApp() {
   app.get("/media/:file", async (req, res, next) => {
     const id = /^([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\.jpg$/.exec(req.params.file)?.[1], data = id && (await pictureData(id));
     if (!data) return next();
-    res.set({ "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable" }).send(data);
+    res.set({ "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable", "Content-Disposition": "inline; filename=picture.jpg", "Content-Security-Policy": "default-src 'none'; sandbox" }).send(data);
   });
   app.use(adminRoutes);
   app.use(appRoutes);
